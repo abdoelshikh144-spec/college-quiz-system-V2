@@ -1,0 +1,27 @@
+{
+  "name": "college-quiz-backend",
+  "version": "1.0.0",
+  "description": "Backend API for College Online Examination & Quiz Management System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seeders/seedAll.js",
+    "seed:admin": "node seeders/adminSeeder.js",
+    "seed:students": "node seeders/studentSeeder.js",
+    "seed:subjects": "node seeders/subjectSeeder.js",
+    "seed:questions": "node seeders/questionSeeder.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5",
+    "multer": "^1.4.5-lts.1",
+    "tesseract.js": "^7.0.0"
+  }
+}

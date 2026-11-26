@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="resultTitle">نتيجة التقييم الأكاديمي</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/exam.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="nav-brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+          <path d="M2 17l10 5 10-5"></path>
+          <path d="M2 12l10 5 10-5"></path>
+        </svg>
+      </div>
+      <div class="nav-brand-text">
+        <h1 class="nav-title" data-i18n="systemTitle">منظومة الامتحانات الجامعية الإلكترونية</h1>
+        <span class="nav-subtitle" data-i18n="collegeName">كلية الحاسبات والمعلومات وإدارة الأعمال</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button type="button" class="lang-toggle-btn" aria-label="Toggle Language">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+        <span>English</span>
+      </button>
+      <a href="index.html" class="nav-link" data-i18n="backToHome">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+        <span>العودة للرئيسية</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="container">
+    <div class="phone-frame" style="max-width: 760px;">
+
+      <!-- Loading Spinner / Alert -->
+      <div id="loadingIndicator" class="alert alert-info" style="text-align: center; justify-content: center;" data-i18n="loading">
+        جاري تحميل نتيجة الامتحان...
+      </div>
+
+      <div id="resultContent" style="display: none;">
+        <!-- Nav Header with Back Button -->
+        <div class="nav-header space-between">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <a href="index.html" class="back-btn" aria-label="Back">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </a>
+            <h2 data-i18n="resultTitle">نتيجة الامتحان (Quiz Result)</h2>
+          </div>
+          <div id="resultStatusBadge">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+
+        <!-- Result Subject Box (Reference Box with Cyan Outline) -->
+        <div class="result-subject-box">
+          <h3 id="resSubject">-</h3>
+          <div style="display: flex; gap: 16px; margin-top: 6px; font-size: 0.82rem; color: var(--text-muted); flex-wrap: wrap;">
+            <span><strong data-i18n="studentNameLabel">الطالب:</strong> <span id="resStudentName" style="color: var(--text-secondary);">-</span></span>
+            <span><strong data-i18n="studentIdLabel">الكود:</strong> <span id="resStudentId" style="color: var(--text-secondary); font-family: var(--font-en);">-</span></span>
+            <span><strong data-i18n="departmentInfo">القسم:</strong> <span id="resDepartment" style="color: var(--text-secondary);">-</span></span>
+          </div>
+        </div>
+
+        <!-- Score Summary Card with Circular Score -->
+        <div class="score-summary-card">
+          <div id="scoreCircle" class="score-circle">
+            <span id="resScore">-/-</span>
+          </div>
+          <div>
+            <p id="scoreMessage" class="score-message">
+              -
+            </p>
+            <div style="display: flex; gap: 14px; margin-top: 6px; font-size: 0.82rem; color: var(--text-muted);">
+              <span><strong data-i18n="percentage">النسبة:</strong> <span id="resPercentage" style="color: var(--cyan-primary); font-family: var(--font-en); font-weight: 700;">-%</span></span>
+              <span><strong data-i18n="requiredPassRate">نسبة النجاح المطلوبة:</strong> <span id="resPassRate" style="color: var(--card-green); font-family: var(--font-en); font-weight: 700;">-%</span></span>
+            </div>
+            <div style="margin-top: 4px; font-size: 0.78rem; color: var(--text-muted);">
+              <span data-i18n="submissionMethod">طريقة التسليم:</span> <span id="resSubmissionType" style="color: var(--text-secondary); font-weight: 600;">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- The 4 Colorful Reference Stat Cards -->
+        <div class="stats-grid">
+          <div class="stat-card card-green">
+            <span id="resCorrectCount" class="stat-num">0</span>
+            <span class="stat-label" data-i18n="correctCountLabel">إجابات صحيحة (Correct)</span>
+          </div>
+
+          <div class="stat-card card-red">
+            <span id="resIncorrectCount" class="stat-num">0</span>
+            <span class="stat-label" data-i18n="incorrectCountLabel">إجابات خاطئة (Wrong)</span>
+          </div>
+
+          <div class="stat-card card-blue">
+            <span id="resTotalCount" class="stat-num">0</span>
+            <span class="stat-label" data-i18n="totalQuestionsCount">إجمالي الأسئلة (Total)</span>
+          </div>
+
+          <div class="stat-card card-orange">
+            <span id="resUnansweredCount" class="stat-num">0</span>
+            <span class="stat-label" data-i18n="unansweredCountLabel">غير مجاب (Unanswered)</span>
+          </div>
+        </div>
+
+        <!-- Review Answers Section -->
+        <div style="margin-top: 24px;">
+          <div class="nav-header space-between">
+            <h2 data-i18n="reviewAnswersTitle">مراجعة الإجابات (Review Answers)</h2>
+            <a href="index.html" class="btn btn-ghost" data-i18n="backToHome">
+              <span>العودة للمواد</span>
+            </a>
+          </div>
+
+          <div id="answersReviewContainer" class="review-list">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <div style="display: flex; gap: 12px; margin-top: 20px;">
+            <a href="index.html" class="btn btn-primary-full" style="text-align: center; text-decoration: none;" data-i18n="backToHome">
+              العودة إلى المواد الامتحانية
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>
+      <span data-i18n="systemTitle">منظومة الامتحانات الجامعية الإلكترونية</span>
+      <span>•</span>
+      <span data-i18n="collegeName">كلية الحاسبات والمعلومات وإدارة الأعمال</span>
+    </p>
+  </footer>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/result.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "name": "college-online-examination-system",
+  "version": "1.0.0",
+  "description": "College Online Examination & Quiz Management System",
+  "scripts": {
+    "start": "node backend/server.js",
+    "build": "cd backend && npm install",
+    "install:backend": "cd backend && npm install",
+    "seed": "node backend/seeders/seedAll.js",
+    "seed:admin": "node backend/seeders/adminSeeder.js",
+    "seed:subjects": "node backend/seeders/subjectSeeder.js",
+    "seed:students": "node backend/seeders/studentSeeder.js",
+    "seed:questions": "node backend/seeders/questionSeeder.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5",
+    "multer": "^1.4.5-lts.1",
+    "tesseract.js": "^7.0.0"
+  },
+  "keywords": [
+    "examination",
+    "college",
+    "quiz",
+    "nodejs",
+    "express",
+    "mongodb"
+  ],
+  "author": "",
+  "license": "ISC"
+}

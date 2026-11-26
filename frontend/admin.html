@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="adminPortal">بوابة الإدارة الأكاديمية</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="nav-brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+          <path d="M2 17l10 5 10-5"></path>
+          <path d="M2 12l10 5 10-5"></path>
+        </svg>
+      </div>
+      <div class="nav-brand-text">
+        <h1 class="nav-title" data-i18n="adminPortal">بوابة الإدارة الأكاديمية</h1>
+        <span class="nav-subtitle" data-i18n="collegeName">كلية الحاسبات والمعلومات وإدارة الأعمال</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <span id="adminEmailDisplay" style="font-size: 0.82rem; color: var(--cyan-primary); background-color: var(--cyan-light); padding: 0.35rem 0.75rem; border-radius: var(--radius-sm); font-weight: 600; display: none; font-family: var(--font-en); border: 1px solid var(--cyan-primary);"></span>
+      <button type="button" class="lang-toggle-btn" aria-label="Toggle Language">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+        <span>English</span>
+      </button>
+      <a href="index.html" id="leaveToStudentPortalLink" class="nav-link" data-i18n="studentPortal">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>بوابة الطلاب</span>
+      </a>
+      <button type="button" id="openAddAdminModalBtn" class="btn btn-outline-blue" style="padding: 0.45rem 0.95rem; font-size: 0.82rem; display: none;" data-i18n="addAdminBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="8.5" cy="7" r="4"></circle>
+          <line x1="20" y1="8" x2="20" y2="14"></line>
+          <line x1="23" y1="11" x2="17" y2="11"></line>
+        </svg>
+        <span>إضافة مشرف</span>
+      </button>
+      <button type="button" id="adminLogoutBtn" class="btn btn-dark" style="padding: 0.45rem 0.95rem; font-size: 0.82rem; display: none;" data-i18n="logoutBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+        <span>تسجيل الخروج</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="container" style="max-width: 1200px;">
+    <!-- Alert Banner -->
+    <div id="adminAlertBox" class="alert alert-danger" style="display: none;" role="alert"></div>
+
+    <!-- ==================== 1. ADMINISTRATOR LOGIN VIEW ==================== -->
+    <section id="adminLoginSection" class="admin-login-wrapper">
+      <div class="phone-frame">
+        <div class="header-box" style="text-align: center;">
+          <div style="width: 48px; height: 48px; background: rgba(30, 167, 225, 0.1); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; color: var(--cyan-primary); border: 1.5px solid var(--cyan-primary);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <h2 data-i18n="adminLoginTitle">تسجيل دخول المشرف الأكاديمي</h2>
+          <p data-i18n="adminLoginSubtitle">
+            لوحة إدارة وتكوين منظومة الامتحانات الأكاديمية
+          </p>
+        </div>
+
+        <form id="adminLoginForm" novalidate autocomplete="off" style="margin-top: 8px;">
+          <div class="form-group">
+            <label for="adminEmail" class="form-label" data-i18n="emailLabel">البريد الإلكتروني</label>
+            <input
+              type="email"
+              id="adminEmail"
+              class="form-control"
+              data-i18n-placeholder="emailPlaceholder"
+              placeholder="admin@college.edu"
+              value=""
+              autocomplete="off"
+              required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="adminPassword" class="form-label" data-i18n="passwordLabel">كلمة المرور</label>
+            <div class="password-wrapper">
+              <input
+                type="password"
+                id="adminPassword"
+                class="form-control"
+                data-i18n-placeholder="passwordPlaceholder"
+                placeholder="أدخل كلمة المرور"
+                value=""
+                autocomplete="new-password"
+                required
+              >
+              <button type="button" class="password-toggle-btn" data-target="adminPassword" aria-label="Toggle password visibility">
+                <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div style="margin-top: 14px;">
+            <button type="submit" id="adminLoginSubmitBtn" class="btn btn-outline-blue btn-block" style="padding: 11px;" data-i18n="loginBtn">
+              تسجيل الدخول
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 2. AUTHENTICATED DASHBOARD VIEW ==================== -->
+    <section id="adminDashboardSection" style="display: none;">
+      <!-- Dashboard Navigation Tabs -->
+      <nav class="admin-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="subjectsTab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span data-i18n="navSubjects">إدارة المواد</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="questionsTab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span data-i18n="navQuestions">بنك الأسئلة</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="resultsTab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span data-i18n="navResults">نتائج الامتحانات</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="studentsTab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span data-i18n="navStudents">سجل الطلاب</span>
+        </button>
+      </nav>
+
+      <!-- TAB 1: SUBJECTS MANAGEMENT -->
+      <div id="subjectsTab" class="tab-pane active">
+        <div class="toolbar-bar">
+          <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <h2 style="font-size: 1.15rem; font-weight: 700; color: #ffffff;" data-i18n="subjectsTitle">إدارة المواد الدراسية</h2>
+            <label for="filterSubjectDept" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-inline-start: 1rem;" data-i18n="filterByDept">القسم:</label>
+            <select id="filterSubjectDept" class="form-control" style="width: auto; min-width: 190px;">
+              <option value="" data-i18n="filterAllDepartments">جميع الأقسام</option>
+              <option value="CS">Computer Science (CS)</option>
+              <option value="IS">Information Systems (IS)</option>
+              <option value="Management">Management</option>
+            </select>
+          </div>
+          <button type="button" id="openAddSubjectModalBtn" class="btn btn-primary" data-i18n="addSubjectBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>إضافة مادة جديدة</span>
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="subjectCodeCol">كود المادة</th>
+                <th data-i18n="subjectNameCol">اسم المادة</th>
+                <th data-i18n="departmentCol">القسم</th>
+                <th data-i18n="passingRateCol">نسبة النجاح (%)</th>
+                <th data-i18n="questionsCountCol">عدد الأسئلة</th>
+                <th data-i18n="resultsCountCol">عدد الامتحانات</th>
+                <th data-i18n="actions">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="subjectsTableBody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: QUESTIONS BANK -->
+      <div id="questionsTab" class="tab-pane">
+        <div class="toolbar-bar">
+          <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <label for="questionDeptFilter" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);" data-i18n="filterByDept">القسم:</label>
+            <select id="questionDeptFilter" class="form-control" style="width: auto; min-width: 180px;">
+              <option value="" data-i18n="filterAllDepartments">جميع الأقسام</option>
+              <option value="CS">Computer Science (CS)</option>
+              <option value="IS">Information Systems (IS)</option>
+              <option value="Management">Management</option>
+            </select>
+
+            <label for="questionSubjectFilter" style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);" data-i18n="filterBySubject">المادة:</label>
+            <select id="questionSubjectFilter" class="form-control" style="width: auto; min-width: 220px;">
+              <option value="" data-i18n="allSubjects">جميع المواد</option>
+            </select>
+          </div>
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="button" id="openAddQuestionModalBtn" class="btn btn-secondary" data-i18n="addQuestionManualBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>إضافة سؤال يدويا</span>
+            </button>
+            <button type="button" id="openImportJsonModalBtn" class="btn btn-primary" data-i18n="importJsonBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>استيراد أسئلة (JSON)</span>
+            </button>
+            <button type="button" id="openImportImageModalBtn" class="btn btn-outline-blue" data-i18n="importImageBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span>استيراد من صورة (OCR)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 40%;" data-i18n="questionTextLabel">نص السؤال</th>
+                <th data-i18n="subjectNameCol">المادة</th>
+                <th data-i18n="correctOptionLabel">الإجابة الصحيحة</th>
+                <th data-i18n="actions">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="questionsTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: EXAM RESULTS & ANALYTICS -->
+      <div id="resultsTab" class="tab-pane">
+        <!-- The 4 Colorful Reference Stat Cards -->
+        <div class="stats-grid">
+          <div class="stat-card accent">
+            <span class="stat-label" data-i18n="statTotalExams">إجمالي الامتحانات</span>
+            <span id="statTotalExamsVal" class="stat-val">0</span>
+          </div>
+          <div class="stat-card success">
+            <span class="stat-label" data-i18n="statPassedExams">الطلاب الناجحون</span>
+            <span id="statPassedExamsVal" class="stat-val">0</span>
+          </div>
+          <div class="stat-card danger">
+            <span class="stat-label" data-i18n="statFailedExams">الطلاب الراسبون</span>
+            <span id="statFailedExamsVal" class="stat-val">0</span>
+          </div>
+          <div class="stat-card warning">
+            <span class="stat-label" data-i18n="statPassRate">نسبة النجاح الإجمالية</span>
+            <span id="statPassRateVal" class="stat-val">0%</span>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filters-row">
+          <div class="filter-item">
+            <label for="filterResultDept" class="filter-label" data-i18n="filterDeptLabel">القسم:</label>
+            <select id="filterResultDept" class="form-control">
+              <option value="" data-i18n="filterAllDepartments">جميع الأقسام</option>
+              <option value="CS">Computer Science (CS)</option>
+              <option value="IS">Information Systems (IS)</option>
+              <option value="Management">Management</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="filterResultSubject" class="filter-label" data-i18n="filterSubjectLabel">المادة:</label>
+            <select id="filterResultSubject" class="form-control">
+              <option value="" data-i18n="allSubjects">جميع المواد</option>
+            </select>
+          </div>
+
+          <div class="filter-item">
+            <label for="filterResultStatus" class="filter-label" data-i18n="filterStatusLabel">النتيجة:</label>
+            <select id="filterResultStatus" class="form-control">
+              <option value="" data-i18n="allStatuses">الكل</option>
+              <option value="Pass" data-i18n="passOnly">ناجح فقط</option>
+              <option value="Fail" data-i18n="failOnly">راسب فقط</option>
+            </select>
+          </div>
+
+          <div class="filter-item" style="flex: 2; min-width: 240px;">
+            <label for="filterResultSearch" class="filter-label" data-i18n="searchStudentPlaceholder">البحث:</label>
+            <input
+              type="text"
+              id="filterResultSearch"
+              class="form-control"
+              data-i18n-placeholder="searchStudentPlaceholder"
+              placeholder="بحث بكود الطالب، الاسم، أو المادة..."
+            >
+          </div>
+
+          <div style="align-self: flex-end;">
+            <button type="button" id="resetFiltersBtn" class="btn btn-secondary" data-i18n="resetFiltersBtn">
+              إعادة ضبط الفلاتر
+            </button>
+          </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="colStudentId">كود الطالب</th>
+                <th data-i18n="colStudentName">اسم الطالب</th>
+                <th data-i18n="departmentCol">القسم</th>
+                <th data-i18n="subjectNameCol">المادة</th>
+                <th data-i18n="colScore">الدرجة</th>
+                <th data-i18n="colPercentage">النسبة</th>
+                <th data-i18n="colStatus">الحالة</th>
+                <th data-i18n="colType">نوع التسليم</th>
+                <th data-i18n="date">التاريخ</th>
+                <th data-i18n="actions">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 4: STUDENTS DIRECTORY -->
+      <div id="studentsTab" class="tab-pane">
+        <div class="toolbar-bar">
+          <h2 style="font-size: 1.15rem; font-weight: 700; color: #ffffff;" data-i18n="studentsTitle">سجل طلاب الكلية المعتمدين</h2>
+          <button type="button" id="openAddStudentModalBtn" class="btn btn-primary" data-i18n="addStudentBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>إضافة طالب معتمد</span>
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="colStudentId">كود الطالب (Student ID)</th>
+                <th data-i18n="colStudentName">اسم الطالب الكامل</th>
+                <th data-i18n="departmentCol">القسم المقيد به</th>
+                <th data-i18n="date">تاريخ التسجيل</th>
+              </tr>
+            </thead>
+            <tbody id="studentsTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Add / Edit Subject Modal -->
+  <div id="subjectModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="subjectModalTitle" class="modal-title" data-i18n="addNewSubjectTitle">إضافة مادة أكاديمية جديدة</h3>
+      </div>
+      <form id="subjectForm">
+        <input type="hidden" id="editSubjectId" value="">
+
+        <div class="form-group">
+          <label for="subDepartment" class="form-label" data-i18n="departmentCol">القسم الأكاديمي</label>
+          <select id="subDepartment" class="form-control" required>
+            <option value="CS" data-i18n="deptCS">علوم الحاسب (CS)</option>
+            <option value="IS" data-i18n="deptIS">نظم المعلومات (IS)</option>
+            <option value="Management" data-i18n="deptManagement">إدارة الأعمال (Management)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="subCode" class="form-label" data-i18n="subjectCodeLabel">كود المادة (مثل: CS101)</label>
+          <input type="text" id="subCode" class="form-control" placeholder="CS101" required>
+        </div>
+
+        <div class="form-group">
+          <label for="subName" class="form-label" data-i18n="subjectNameLabel">اسم المادة الكامل</label>
+          <input type="text" id="subName" class="form-control" placeholder="Data Structures" required>
+        </div>
+
+        <div class="form-group">
+          <label for="subPassingPercentage" class="form-label" data-i18n="passingPercentageLabel">نسبة النجاح المطلوبة (1 - 100%)</label>
+          <input type="number" id="subPassingPercentage" class="form-control" value="50" min="1" max="100" required>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary close-modal-btn" data-i18n="cancel">إلغاء</button>
+          <button type="submit" id="saveSubjectSubmitBtn" class="btn btn-primary" data-i18n="saveSubjectBtn">حفظ المادة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Manual Question Creation Modal -->
+  <div id="questionModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content" style="max-width: 740px; max-height: 90vh; overflow-y: auto;">
+      <div class="modal-header">
+        <h3 class="modal-title" data-i18n="addQuestionManualBtn">إضافة سؤال يدويا</h3>
+      </div>
+      <form id="manualQuestionForm">
+        <div class="form-group">
+          <label for="manualQSubject" class="form-label" data-i18n="subjectInfo">المادة الدراسية</label>
+          <select id="manualQSubject" class="form-control" required>
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="manualQTextAr" class="form-label" data-i18n="questionTextArLabel">نص السؤال بالعربية</label>
+            <textarea id="manualQTextAr" class="form-control" rows="3" placeholder="أدخل نص السؤال بالعربية..." dir="rtl"></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="manualQTextEn" class="form-label" data-i18n="questionTextEnLabel">نص السؤال بالإنجليزية</label>
+            <textarea id="manualQTextEn" class="form-control" rows="3" placeholder="Enter question text in English..." dir="ltr"></textarea>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 1.25rem;">
+          <label class="form-label" data-i18n="optionsLabel">خيارات الإجابة الأربعة</label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div>
+              <div style="font-size: 0.78rem; font-weight: 700; color: var(--cyan-primary); margin-bottom: 0.4rem;" data-i18n="optionsArLabel">الخيارات الأربعة بالعربية</div>
+              <input type="text" id="manualOptAr0" class="form-control" placeholder="الخيار الأول (0)" dir="rtl" style="margin-bottom: 0.45rem;">
+              <input type="text" id="manualOptAr1" class="form-control" placeholder="الخيار الثاني (1)" dir="rtl" style="margin-bottom: 0.45rem;">
+              <input type="text" id="manualOptAr2" class="form-control" placeholder="الخيار الثالث (2)" dir="rtl" style="margin-bottom: 0.45rem;">
+              <input type="text" id="manualOptAr3" class="form-control" placeholder="الخيار الرابع (3)" dir="rtl">
+            </div>
+            <div>
+              <div style="font-size: 0.78rem; font-weight: 700; color: var(--cyan-primary); margin-bottom: 0.4rem;" data-i18n="optionsEnLabel">Four Options in English</div>
+              <input type="text" id="manualOptEn0" class="form-control" placeholder="Option 1 (0)" dir="ltr" style="margin-bottom: 0.45rem;">
+              <input type="text" id="manualOptEn1" class="form-control" placeholder="Option 2 (1)" dir="ltr" style="margin-bottom: 0.45rem;">
+              <input type="text" id="manualOptEn2" class="form-control" placeholder="Option 3 (2)" dir="ltr" style="margin-bottom: 0.45rem;">
+              <input type="text" id="manualOptEn3" class="form-control" placeholder="Option 4 (3)" dir="ltr">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="manualQCorrectIndex" class="form-label" data-i18n="correctOptionLabel">تحديد الإجابة الصحيحة</label>
+          <select id="manualQCorrectIndex" class="form-control" required>
+            <option value="0">الخيار الأول - Option 1 (Index 0)</option>
+            <option value="1">الخيار الثاني - Option 2 (Index 1)</option>
+            <option value="2">الخيار الثالث - Option 3 (Index 2)</option>
+            <option value="3">الخيار الرابع - Option 4 (Index 3)</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary close-modal-btn" data-i18n="cancel">إلغاء</button>
+          <button type="submit" id="saveQuestionSubmitBtn" class="btn btn-primary" data-i18n="saveQuestionBtn">حفظ السؤال</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Bulk JSON Import Modal -->
+  <div id="importJsonModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content" style="max-width: 780px; max-height: 90vh; overflow-y: auto;">
+      <div class="modal-header">
+        <h3 class="modal-title" data-i18n="importJsonTitle">استيراد الأسئلة مجمعة عبر ملف JSON</h3>
+      </div>
+      <form id="importJsonForm">
+        <div class="alert alert-info" style="font-size: 0.85rem; padding: 0.75rem 1rem;" data-i18n="bilingualNote">
+          يدعم النظام بنية الأسئلة ثنائية اللغة (Version 2) مع الحفاظ على التوافق مع (Version 1).
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 1rem;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="importDeptSelect" class="form-label" data-i18n="filterByDept">القسم:</label>
+            <select id="importDeptSelect" class="form-control" required>
+              <option value="">-- اختر القسم --</option>
+              <option value="CS">Computer Science (CS)</option>
+              <option value="IS">Information Systems (IS)</option>
+              <option value="Management">Management</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="importSubjectSelect" class="form-label" data-i18n="selectSubjectForImport">المادة المستهدفة:</label>
+            <select id="importSubjectSelect" class="form-control" required>
+              <option value="">-- اختر المادة --</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="jsonFileInput" class="form-label" data-i18n="jsonUploadFileLabel">اختيار ملف JSON من الجهاز:</label>
+          <input type="file" id="jsonFileInput" class="form-control" accept=".json,application/json">
+        </div>
+
+        <div class="form-group">
+          <label for="jsonTextArea" class="form-label" data-i18n="jsonPasteLabel">أو لصق محتوى JSON مباشرة:</label>
+          <textarea id="jsonTextArea" class="form-control" rows="5" placeholder='{ "version": 1, "questions": [ { "text": "What is RAM?", "options": ["Random Access Memory", "Read Access Memory", "Rapid Action Module", "Run Access Memory"], "correct": 0 } ] }'></textarea>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+          <button type="button" id="previewJsonBtn" class="btn btn-secondary" style="flex: 1;" data-i18n="previewJsonBtn">
+            معاينة وفحص الأسئلة
+          </button>
+        </div>
+
+        <!-- Interactive JSON Preview Section -->
+        <div id="jsonPreviewSection" style="display: none; margin-top: 1.5rem;">
+          <div class="ocr-stats-banner">
+            <div class="ocr-stat-chip">
+              <div style="font-size: 0.78rem; color: var(--text-muted);" data-i18n="totalProcessed">إجمالي الأسئلة</div>
+              <div id="jsonStatTotal" style="font-size: 1.5rem; font-weight: 800; color: #ffffff;">0</div>
+            </div>
+            <div class="ocr-stat-chip valid">
+              <div style="font-size: 0.78rem;" data-i18n="totalSuccess">صالحة للاستيراد</div>
+              <div id="jsonStatValid" style="font-size: 1.5rem; font-weight: 800;">0</div>
+            </div>
+            <div class="ocr-stat-chip review">
+              <div style="font-size: 0.78rem;" data-i18n="totalFailed">تحتاج تعديل</div>
+              <div id="jsonStatInvalid" style="font-size: 1.5rem; font-weight: 800;">0</div>
+            </div>
+          </div>
+
+          <div id="jsonQuestionsList" style="max-height: 400px; overflow-y: auto; padding-right: 4px;">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div style="margin-top: 1rem;">
+            <button type="submit" id="executeImportBtn" class="btn btn-primary btn-block" data-i18n="confirmImportBtn">
+              اعتماد واستيراد الأسئلة إلى قاعدة البيانات
+            </button>
+          </div>
+        </div>
+
+        <div id="importReportBox" class="import-report-box" style="display: none;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem;" data-i18n="importReportTitle">تقرير استيراد الأسئلة</h4>
+          <div class="report-summary-row">
+            <div><span data-i18n="totalProcessed">إجمالي السجلات:</span> <span id="repTotal">0</span></div>
+            <div style="color: var(--card-green);"><span data-i18n="totalSuccess">تم بنجاح:</span> <span id="repSuccess">0</span></div>
+            <div style="color: var(--card-red);"><span data-i18n="totalFailed">غير المقبولة:</span> <span id="repFailed">0</span></div>
+          </div>
+          <div id="repFailedDetails" class="report-failed-list" style="display: none;"></div>
+        </div>
+
+        <div class="modal-footer" style="margin-top: 1.5rem;">
+          <button type="button" class="btn btn-secondary close-modal-btn" data-i18n="close">إغلاق</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Method 3: Upload Image & Extract Questions (OCR) Modal -->
+  <div id="importImageModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content" style="max-width: 840px; max-height: 92vh; overflow-y: auto;">
+      <div class="modal-header">
+        <h3 class="modal-title" data-i18n="importImageTitle">استخراج واستيراد الأسئلة من الصور (OCR)</h3>
+      </div>
+      <form id="importImageForm">
+        <div class="alert alert-info" style="font-size: 0.85rem; padding: 0.75rem 1rem;" data-i18n="ocrInfoNote">
+          يقوم النظام بالتعرف الضوئي على النصوص باللغتين العربية والإنجليزية، وتحديد الخيارات الأربعة والإجابة الصحيحة تلقائيا، مع تمكين المشرف من مراجعة وتعديل أي سؤال قبل الحفظ.
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-bottom: 1rem;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="imgImportDeptSelect" class="form-label" data-i18n="filterByDept">القسم الأكاديمي:</label>
+            <select id="imgImportDeptSelect" class="form-control" required>
+              <option value="">-- اختر القسم --</option>
+              <option value="CS">Computer Science (CS)</option>
+              <option value="IS">Information Systems (IS)</option>
+              <option value="Management">Management</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="imgImportSubjectSelect" class="form-label" data-i18n="selectSubjectForImport">المادة المستهدفة:</label>
+            <select id="imgImportSubjectSelect" class="form-control" required>
+              <option value="">-- اختر المادة --</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Image Upload Dropzone -->
+        <div class="form-group">
+          <label class="form-label" data-i18n="imageFileLabel">صورة ورقة الأسئلة (JPG, PNG, WebP):</label>
+          <div id="imgDropzone" class="dropzone-box">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="color: var(--cyan-primary); margin-bottom: 8px;">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <div style="font-size: 0.95rem; font-weight: 600; color: #ffffff;" data-i18n="dropzonePrompt">انقر لاختيار ملف الصورة أو اسحب الصورة هنا</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">PNG, JPG, JPEG, WebP (بحد أقصى 10 ميجابايت)</div>
+            <input type="file" id="imgFileInput" accept="image/png,image/jpeg,image/webp,image/jpg" style="display: none;">
+          </div>
+          <div id="imgPreviewContainer" style="display: none; text-align: center; margin-top: 10px;">
+            <img id="imgPreviewThumb" class="image-preview-thumb" src="" alt="Question Paper Preview">
+            <div id="imgFileNameDisplay" style="font-size: 0.82rem; color: var(--cyan-primary); margin-top: 4px; font-weight: 600;"></div>
+          </div>
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <button type="button" id="executeOcrBtn" class="btn btn-primary btn-block" style="padding: 12px;" data-i18n="startOcrBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12h20"></path>
+              <path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6"></path>
+              <path d="M12 2v10"></path>
+              <path d="M16 6l-4-4-4 4"></path>
+            </svg>
+            <span>بدء الاستخراج والتعرف الضوئي (OCR)</span>
+          </button>
+        </div>
+
+        <!-- OCR Loading State -->
+        <div id="ocrLoadingBox" style="display: none; text-align: center; padding: 24px 16px; background-color: var(--bg-input); border-radius: var(--radius-md); border: 1px solid var(--border-subtle); margin-top: 1rem;">
+          <div class="spinner" style="width: 32px; height: 32px; border-width: 3px; margin-bottom: 12px;"></div>
+          <div style="font-weight: 700; color: var(--cyan-primary); font-size: 0.95rem;" data-i18n="ocrProcessingTitle">جاري تحليل ورقة الأسئلة واستخراج البيانات...</div>
+          <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;" data-i18n="ocrProcessingSubtitle">يتم فحص النص، واستخراج الأسئلة، والخيارات، وتحديد الإجابات بدقة عالية</div>
+        </div>
+
+        <!-- OCR Extracted Questions Interactive Preview Section -->
+        <div id="ocrPreviewSection" style="display: none; margin-top: 1.5rem;">
+          <!-- Stats Banner -->
+          <div class="ocr-stats-banner">
+            <div class="ocr-stat-chip">
+              <div style="font-size: 0.78rem; color: var(--text-muted);" data-i18n="ocrStatTotalLabel">الأسئلة المستخرجة</div>
+              <div id="ocrStatTotal" style="font-size: 1.5rem; font-weight: 800; color: #ffffff;">0</div>
+            </div>
+            <div class="ocr-stat-chip valid">
+              <div style="font-size: 0.78rem;" data-i18n="ocrStatValidLabel">جاهزة ومكتملة</div>
+              <div id="ocrStatValid" style="font-size: 1.5rem; font-weight: 800;">0</div>
+            </div>
+            <div class="ocr-stat-chip review">
+              <div style="font-size: 0.78rem;" data-i18n="ocrStatReviewLabel">تحتاج مراجعة المشرف</div>
+              <div id="ocrStatReview" style="font-size: 1.5rem; font-weight: 800;">0</div>
+            </div>
+          </div>
+
+          <!-- Review Warning Alert -->
+          <div id="ocrReviewAlert" class="alert alert-danger" style="display: none; font-size: 0.85rem; padding: 0.75rem 1rem; margin-bottom: 1rem;" data-i18n="ocrReviewAlertText">
+            تنبيه: بعض الأسئلة تفتقر إلى إجابة محددة بوضوح في الورقة أو ناقصة خيارات. يرجى استكمال الإجابة الصحيحة المعتمدة لكل سؤال معلم باللون الأحمر قبل الاستيراد.
+          </div>
+
+          <!-- Dynamic Questions List Container -->
+          <div id="ocrQuestionsList" style="max-height: 480px; overflow-y: auto; padding-right: 4px;">
+            <!-- Populated dynamically by admin.js -->
+          </div>
+
+          <!-- Raw OCR text toggle -->
+          <div style="margin: 12px 0;">
+            <button type="button" id="toggleRawOcrBtn" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 12px;">
+              عرض النص الكامل المستخرج (Raw OCR)
+            </button>
+            <div id="rawOcrContainer" style="display: none; margin-top: 8px;">
+              <textarea id="rawOcrTextArea" class="form-control" rows="6" readonly style="font-family: monospace; font-size: 0.82rem;"></textarea>
+            </div>
+          </div>
+
+          <!-- Final Bulk Import Action -->
+          <div style="margin-top: 1.25rem;">
+            <button type="button" id="confirmImportOcrBtn" class="btn btn-primary btn-block" style="padding: 12px; font-weight: 700;" data-i18n="confirmImportOcrBtn">
+              اعتماد وحفظ جميع الأسئلة في بنك الأسئلة (MongoDB)
+            </button>
+          </div>
+        </div>
+
+        <!-- Success Report Box -->
+        <div id="ocrReportBox" class="import-report-box" style="display: none;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.5rem;" data-i18n="importReportTitle">تقرير استيراد الأسئلة</h4>
+          <div class="report-summary-row">
+            <div><span data-i18n="totalProcessed">إجمالي المستخرج:</span> <span id="ocrRepTotal">0</span></div>
+            <div style="color: var(--card-green);"><span data-i18n="totalSuccess">تم حفظه في قاعدة البيانات:</span> <span id="ocrRepSuccess">0</span></div>
+            <div style="color: var(--card-red);"><span data-i18n="totalFailed">غير المقبولة:</span> <span id="ocrRepFailed">0</span></div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="margin-top: 1.5rem;">
+          <button type="button" class="btn btn-secondary close-modal-btn" data-i18n="close">إغلاق</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Add Student Modal -->
+  <div id="studentModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" data-i18n="addStudentBtn">إضافة طالب معتمد</h3>
+      </div>
+      <form id="addStudentForm">
+        <div class="form-group">
+          <label for="newStudentId" class="form-label" data-i18n="studentIdLabel">كود الطالب (Student ID)</label>
+          <input type="text" id="newStudentId" class="form-control" placeholder="ST2024002" required>
+        </div>
+
+        <div class="form-group">
+          <label for="newStudentFullName" class="form-label" data-i18n="studentFullNameLabel">الاسم الكامل للطالب</label>
+          <input type="text" id="newStudentFullName" class="form-control" placeholder="محمود حسن إبراهيم" required>
+        </div>
+
+        <div class="form-group">
+          <label for="newStudentDept" class="form-label" data-i18n="departmentCol">القسم الأكاديمي</label>
+          <select id="newStudentDept" class="form-control" required>
+            <option value="CS" data-i18n="deptCS">علوم الحاسب (CS)</option>
+            <option value="IS" data-i18n="deptIS">نظم المعلومات (IS)</option>
+            <option value="Management" data-i18n="deptManagement">إدارة الأعمال (Management)</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary close-modal-btn" data-i18n="cancel">إلغاء</button>
+          <button type="submit" class="btn btn-primary" data-i18n="saveStudentBtn">تسجيل الطالب</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Add Administrator Modal -->
+  <div id="addAdminModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" data-i18n="addAdminTitle">إضافة مشرف أكاديمي جديد</h3>
+      </div>
+      <form id="addAdminForm" novalidate autocomplete="off">
+        <div class="form-group">
+          <label for="newAdminEmail" class="form-label" data-i18n="adminEmailLabel">البريد الإلكتروني للمشرف</label>
+          <input
+            type="email"
+            id="newAdminEmail"
+            class="form-control"
+            placeholder="newadmin@college.com"
+            required
+            dir="ltr"
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="newAdminPassword" class="form-label" data-i18n="passwordLabel">كلمة المرور</label>
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="newAdminPassword"
+              class="form-control"
+              placeholder="••••••••"
+              required
+              autocomplete="new-password"
+            >
+            <button type="button" class="password-toggle-btn" data-target="newAdminPassword" aria-label="Toggle password visibility">
+              <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="newAdminConfirmPassword" class="form-label" data-i18n="confirmPasswordLabel">تأكيد كلمة المرور</label>
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="newAdminConfirmPassword"
+              class="form-control"
+              placeholder="••••••••"
+              required
+              autocomplete="new-password"
+            >
+            <button type="button" class="password-toggle-btn" data-target="newAdminConfirmPassword" aria-label="Toggle password visibility">
+              <svg class="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg class="eye-off-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="margin-top: 1.5rem;">
+          <button type="button" class="btn btn-secondary close-modal-btn" data-i18n="cancel">إلغاء</button>
+          <button type="submit" id="saveAdminSubmitBtn" class="btn btn-primary" data-i18n="saveAdminBtn">إنشاء المشرف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>
+      <span data-i18n="systemTitle">منظومة الامتحانات الجامعية الإلكترونية</span>
+      <span>•</span>
+      <span data-i18n="collegeName">كلية الحاسبات والمعلومات وإدارة الأعمال</span>
+    </p>
+  </footer>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
