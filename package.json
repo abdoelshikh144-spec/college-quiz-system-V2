@@ -2,10 +2,9 @@
   "name": "college-online-examination-system",
   "version": "1.0.0",
   "description": "College Online Examination & Quiz Management System",
+  "main": "api/index.js",
   "scripts": {
     "start": "node backend/server.js",
-    "build": "cd backend && npm install",
-    "install:backend": "cd backend && npm install",
     "seed": "node backend/seeders/seedAll.js",
     "seed:admin": "node backend/seeders/adminSeeder.js",
     "seed:subjects": "node backend/seeders/subjectSeeder.js",
