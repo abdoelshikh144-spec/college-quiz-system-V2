@@ -1,7 +1,17 @@
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const Question = require('../models/Question');
 const Subject = require('../models/Subject');
 const Tesseract = require('tesseract.js');
-const { parseQuestionsFromText } = require('../utils/questionParser');
+const {
+  parseQuestionsFromText,
+  parseQuestionsFromOcrResult,
+  normalizeMcqQuestion,
+} = require('../utils/questionParser');
+const { preprocessImageForOcr } = require('../utils/imagePreprocessor');
+const { detectVisualMarksForQuestions } = require('../utils/visualMarkDetector');
+const { analyzeExtractedQuestions } = require('../services/aiAnswerService');
 
 // Admin: Get questions (supports filtering by subjectId or department)
 const getAdminQuestions = async (req, res) => {
@@ -396,13 +406,46 @@ const importQuestionsJson = async (req, res) => {
   }
 };
 
-// Admin: Extract Questions from Uploaded Image (OCR)
+// Helper: Safely run Tesseract OCR without writing to read-only deployment directories
+async function runOcrRecognition(imageBuffer, lang) {
+  const backendDir = path.join(__dirname, '..');
+  const langParts = String(lang).split('+');
+  const allLocalTrainedDataExist = langParts.every((code) =>
+    fs.existsSync(path.join(backendDir, `${code}.traineddata`))
+  );
+
+  const workerOptions = allLocalTrainedDataExist
+    ? {
+        cachePath: backendDir,
+        cacheMethod: 'readOnly',
+        errorHandler: (err) => console.warn('Tesseract Worker Warning:', err),
+      }
+    : {
+        cachePath: os.tmpdir(),
+        cacheMethod: 'write',
+        errorHandler: (err) => console.warn('Tesseract Worker Warning:', err),
+      };
+
+  const worker = await Tesseract.createWorker(lang, 1, workerOptions);
+  try {
+    await worker.setParameters({
+      preserve_interword_spaces: '1',
+    });
+    const result = await worker.recognize(imageBuffer, {}, { blocks: true, text: true });
+    return result && result.data ? result.data : { text: '', blocks: [] };
+  } finally {
+    await worker.terminate().catch(() => {});
+  }
+}
+
+// Admin: Extract Questions from Uploaded Image (Preprocess -> Spatial OCR -> Answer Sheet -> Visual Mark -> AI Solve)
 const extractQuestionsFromImage = async (req, res) => {
   try {
     if (!req.file || !req.file.buffer) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide an image file (PNG, JPG, JPEG, or WebP).',
+        message: 'OCR processing failed',
+        error: 'Please provide an image file (PNG, JPG, JPEG, or WebP).',
       });
     }
 
@@ -411,48 +454,148 @@ const extractQuestionsFromImage = async (req, res) => {
     if (!allowedMimes.includes(mime)) {
       return res.status(400).json({
         success: false,
-        message: `Unsupported image format (${mime}). Allowed formats: JPG, PNG, WebP.`,
+        message: 'OCR processing failed',
+        error: `Unsupported image format (${mime}). Allowed formats: JPG, PNG, WebP.`,
       });
     }
 
-    let ocrText = '';
+    // Stage 1: Image Preprocessing (produces grayscale enhanced image + coordinate-aligned RGB color image)
+    const preprocessResult = await preprocessImageForOcr(req.file.buffer);
+    const ocrInputBuffer = preprocessResult.buffer || req.file.buffer;
+    const alignedColorBuffer = preprocessResult.alignedColorBuffer || req.file.buffer;
+
+    // Stage 2: Spatial OCR Extraction (run high-precision 'eng' first; auto-fallback to 'eng+ara' if low confidence / non-English)
+    let ocrData = { text: '', blocks: [], confidence: 0 };
     try {
-      const ocrResult = await Tesseract.recognize(req.file.buffer, 'eng+ara');
-      ocrText = ocrResult.data && ocrResult.data.text ? ocrResult.data.text : '';
+      ocrData = await runOcrRecognition(ocrInputBuffer, 'eng');
+      const engConfidence = Number(ocrData.confidence || 0);
+      const preliminaryParse = parseQuestionsFromOcrResult(ocrData);
+      const hasValidParsedQuestion = preliminaryParse.questions.some(
+        (q) => !q.isCriticalFailure && q.fallbackIndices.length < 4
+      );
+      if (engConfidence < 55 || !hasValidParsedQuestion) {
+        try {
+          const bilingualData = await runOcrRecognition(ocrInputBuffer, 'eng+ara');
+          const biParse = parseQuestionsFromOcrResult(bilingualData);
+          const biHasValid = biParse.questions.some(
+            (q) => !q.isCriticalFailure && q.fallbackIndices.length < 4
+          );
+          if (biHasValid && (!hasValidParsedQuestion || Number(bilingualData.confidence || 0) > engConfidence)) {
+            ocrData = bilingualData;
+          }
+        } catch (biErr) {
+          console.warn('OCR eng+ara retry skipped:', biErr.message);
+        }
+      }
     } catch (langErr) {
-      console.warn('OCR with eng+ara failed, attempting eng fallback:', langErr.message);
-      const fallbackResult = await Tesseract.recognize(req.file.buffer, 'eng');
-      ocrText = fallbackResult.data && fallbackResult.data.text ? fallbackResult.data.text : '';
+      console.warn('OCR with eng failed, attempting eng+ara fallback:', langErr.message);
+      try {
+        ocrData = await runOcrRecognition(ocrInputBuffer, 'eng+ara');
+      } catch (fallbackErr) {
+        return res.status(500).json({
+          success: false,
+          message: 'OCR processing failed',
+          error: fallbackErr.message || 'Unable to initialize OCR engine.',
+        });
+      }
     }
 
+    const ocrText = ocrData && ocrData.text ? ocrData.text : '';
     if (!ocrText || !ocrText.trim()) {
       return res.status(400).json({
         success: false,
-        message: 'No readable text could be recognized from the uploaded image. Please ensure the image is clear and legible.',
+        message: 'OCR processing failed',
+        error: 'No readable text could be recognized from the uploaded image. Please ensure the image is clear and legible.',
       });
     }
 
-    const parsedQuestions = parseQuestionsFromText(ocrText);
+    // Stage 3: Separate Answer Sheet Region + Spatial Question/Option Extraction + Merged-Option Split + "قانون" Fallback
+    const {
+      questions: parsedQuestions,
+      answerSheetMap,
+      detectedSheetRows,
+    } = parseQuestionsFromOcrResult(ocrData);
 
-    const total = parsedQuestions.length;
-    const valid = parsedQuestions.filter((q) => !q.needsReview).length;
-    const needsReview = parsedQuestions.filter((q) => q.needsReview).length;
+    if (parsedQuestions.length === 0) {
+      return res.status(200).json({
+        success: true,
+        pipeline: {
+          originalImage: { mimeType: mime, sizeBytes: req.file.size },
+          processedImage: preprocessResult.info,
+          rawOcrTextLength: ocrText.length,
+          answerSheetDetected: detectedSheetRows > 0,
+          answerSheetMap,
+          parsedCount: 0,
+          normalizedCount: 0,
+        },
+        stats: { total: 0, valid: 0, needsReview: 0 },
+        version: 1,
+        questions: [],
+        generatedJson: { version: 1, questions: [] },
+        rawOcrText: ocrText,
+      });
+    }
+
+    // Stage 4: Visual Selection / Mark Detection on Aligned Color Pixels (Priority 1)
+    const visuallyAnalyzedQuestions = await detectVisualMarksForQuestions(
+      alignedColorBuffer,
+      parsedQuestions
+    );
+
+    // Stage 5: Priority Answer Resolution (1. Marked Answer > 2. Answer Sheet > 3. AI Solve)
+    const analyzedQuestions = await analyzeExtractedQuestions(visuallyAnalyzedQuestions, {
+      answerSheetMap,
+      imageBuffer: alignedColorBuffer,
+    });
+
+    const total = analyzedQuestions.length;
+    const valid = analyzedQuestions.filter((q) => !q.needsReview).length;
+    const needsReview = analyzedQuestions.filter((q) => q.needsReview).length;
+    const visualMarkedCount = analyzedQuestions.filter((q) => q.source === 'Detected marked answer').length;
+    const answerSheetCount = analyzedQuestions.filter((q) => q.source === 'Answer sheet').length;
+    const aiSolvedCount = analyzedQuestions.filter((q) => q.source === 'AI Solved').length;
+
+    const generatedJson = {
+      version: 1,
+      questions: analyzedQuestions.map((q) => ({
+        text: q.text,
+        options: q.options,
+        correct: q.correct,
+      })),
+    };
 
     return res.status(200).json({
       success: true,
+      pipeline: {
+        originalImage: { mimeType: mime, sizeBytes: req.file.size },
+        processedImage: preprocessResult.info,
+        rawOcrTextLength: ocrText.length,
+        answerSheetDetected: detectedSheetRows > 0,
+        answerSheetMap,
+        parsedCount: parsedQuestions.length,
+        normalizedCount: analyzedQuestions.length,
+        answerSources: {
+          visualMarkedCount,
+          answerSheetCount,
+          aiSolvedCount,
+        },
+      },
       stats: {
         total,
         valid,
         needsReview,
       },
-      questions: parsedQuestions,
+      version: 1,
+      questions: analyzedQuestions,
+      generatedJson,
       rawOcrText: ocrText,
     });
   } catch (error) {
     console.error('OCR Extraction Error:', error);
     return res.status(500).json({
       success: false,
-      message: error.message || 'An error occurred during OCR text extraction.',
+      message: 'OCR processing failed',
+      error: error.message || 'An unexpected error occurred during OCR text extraction.',
     });
   }
 };

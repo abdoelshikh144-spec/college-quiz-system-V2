@@ -85,12 +85,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const ocrStatTotal = document.getElementById('ocrStatTotal');
   const ocrStatValid = document.getElementById('ocrStatValid');
   const ocrStatReview = document.getElementById('ocrStatReview');
+  const ocrPipelineInfoBox = document.getElementById('ocrPipelineInfoBox');
   const ocrReviewAlert = document.getElementById('ocrReviewAlert');
   const ocrQuestionsList = document.getElementById('ocrQuestionsList');
   const toggleRawOcrBtn = document.getElementById('toggleRawOcrBtn');
   const rawOcrContainer = document.getElementById('rawOcrContainer');
   const rawOcrTextArea = document.getElementById('rawOcrTextArea');
+  const toggleGeneratedJsonBtn = document.getElementById('toggleGeneratedJsonBtn');
+  const generatedJsonContainer = document.getElementById('generatedJsonContainer');
+  const generatedJsonTextArea = document.getElementById('generatedJsonTextArea');
   const confirmImportOcrBtn = document.getElementById('confirmImportOcrBtn');
+  const cancelOcrPreviewBtn = document.getElementById('cancelOcrPreviewBtn');
   const ocrReportBox = document.getElementById('ocrReportBox');
   const ocrRepTotal = document.getElementById('ocrRepTotal');
   const ocrRepSuccess = document.getElementById('ocrRepSuccess');
@@ -407,8 +412,8 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message);
+      const data = await parseJsonResponse(res);
+      if (!res.ok || !data.success) throw new Error(data.error || data.message);
 
       subjectModal.classList.remove('active');
       showAlert(data.message, false);
@@ -553,8 +558,8 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message);
+      const data = await parseJsonResponse(res);
+      if (!res.ok || !data.success) throw new Error(data.error || data.message);
 
       questionModal.classList.remove('active');
       showAlert(data.message, false);
@@ -581,6 +586,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Helper: Safely parse fetch responses (prevents "Unexpected token ... is not valid JSON" errors)
+  async function parseJsonResponse(res) {
+    const contentType = res.headers.get('content-type') || '';
+    const rawText = await res.text();
+    if (!rawText || !rawText.trim()) {
+      return {
+        success: false,
+        message: `Empty response from server (HTTP ${res.status})`,
+      };
+    }
+
+    try {
+      return JSON.parse(rawText);
+    } catch (_) {
+      const preview = rawText.trim().slice(0, 200);
+      return {
+        success: false,
+        message: contentType.includes('application/json')
+          ? `Malformed JSON response (HTTP ${res.status}): ${preview}`
+          : `Server returned non-JSON error (HTTP ${res.status}): ${preview}`,
+      };
+    }
+  }
+
   // Helper: Escape HTML strings for safe inputs
   function escapeHtml(str) {
     if (!str) return '';
@@ -593,8 +622,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Reusable Question Cards Renderer for Preview & Edit
-  function renderEditableQuestionCards(container, questions, onStatsChange) {
+  function renderEditableQuestionCards(container, questions, onStatsChange, mode = 'json') {
     container.innerHTML = '';
+    const optionLetters = ['A', 'B', 'C', 'D'];
 
     questions.forEach((q, idx) => {
       const card = document.createElement('div');
@@ -616,55 +646,126 @@ document.addEventListener('DOMContentLoaded', () => {
         opt3 = arr[3] || '';
       }
 
-      const cIndex = (q.correctIndex !== undefined && q.correctIndex !== null) ? Number(q.correctIndex) : (q.correct !== undefined ? Number(q.correct) : null);
+      const rawC = q.correctIndex !== undefined && q.correctIndex !== null ? q.correctIndex : q.correct;
+      const cIndex = (rawC !== undefined && rawC !== null && !isNaN(Number(rawC))) ? Number(rawC) : null;
+      const confidencePct = typeof q.confidence === 'number' ? Math.round(q.confidence * 100) : 0;
+      const isLowConfidence = Boolean(q.lowConfidence || (cIndex !== null && confidencePct > 0 && confidencePct < 75));
+      const answerSourceText = q.source || (cIndex !== null ? 'AI Solved' : 'Manual Review Required');
+      const confidenceLevelText = q.confidenceLabel || (confidencePct >= 85 ? 'High' : confidencePct >= 75 ? 'Medium' : 'Low');
 
       const statusBadgeHtml = q.needsReview
-        ? `<span class="badge badge-danger status-badge">${t('statusReview')}${q.reviewReason ? ': ' + q.reviewReason : ''}</span>`
-        : `<span class="badge badge-success status-badge">${t('statusReady')}</span>`;
+        ? `<span class="badge badge-danger status-badge">${t('statusReview')}${q.reviewReason ? ': ' + escapeHtml(q.reviewReason) : ''}</span>`
+        : isLowConfidence
+          ? `<span class="badge badge-warning status-badge" style="background-color: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b;">${t('pleaseReviewBadge')} (${confidencePct}%)</span>`
+          : `<span class="badge badge-success status-badge">${t('statusReady')}</span>`;
+
+      const isOcrMode = mode === 'ocr';
+      const optsArr = [opt0, opt1, opt2, opt3];
+      const correctOptionPreview = (cIndex !== null && cIndex >= 0 && cIndex <= 3 && optsArr[cIndex])
+        ? `${optionLetters[cIndex]}) ${escapeHtml(optsArr[cIndex])}`
+        : `<span style="color: #ff9e9e;">${t('unableToDetermineAnswer')}</span>`;
+
+      const confidenceDisplayHtml = cIndex !== null
+        ? `<span class="ocr-confidence-badge ${isLowConfidence ? 'low' : ''}">
+             ${t('confidenceLabel')}: <strong class="ai-confidence-val">${confidencePct}% (${escapeHtml(confidenceLevelText)})</strong>
+             ${isLowConfidence ? `<span style="margin-inline-start: 4px;">${t('pleaseReviewBadge')}</span>` : ''}
+           </span>`
+        : `<span class="ocr-confidence-badge low">${t('confidenceLabel')}: <strong>0%</strong></span>`;
+
+      const ocrPreviewHtml = isOcrMode ? `
+        <div class="ocr-ai-preview-block">
+          <div class="ocr-preview-label">Question</div>
+          <div class="ocr-preview-question">${escapeHtml(qTextStr)}</div>
+
+          <div class="ocr-preview-options">
+            ${optsArr.map((optVal, oIdx) => `
+              <div class="ocr-option-pill ${cIndex === oIdx ? 'is-correct' : ''}">
+                <strong>${optionLetters[oIdx]})</strong>
+                <span>${escapeHtml(optVal)}</span>
+                ${optVal === 'قانون' ? '<span class="ocr-fallback-tag">Fallback</span>' : ''}
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="ocr-ai-meta">
+            <div class="ocr-ai-answer-box">
+              <span class="ocr-preview-label">${t('aiCorrectAnswerLabel')}</span>
+              <span class="ai-answer-display" style="color: ${cIndex !== null ? 'var(--card-green)' : '#ff9e9e'}; font-weight: 700;">
+                ${correctOptionPreview}
+              </span>
+              <span class="ai-source-display" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">
+                ${t('answerSourceLabel')}: <strong style="color: var(--cyan-primary);">${escapeHtml(answerSourceText)}</strong>
+              </span>
+            </div>
+            <div>
+              ${confidenceDisplayHtml}
+            </div>
+          </div>
+
+          ${q.explanation ? `
+            <div class="ocr-ai-explanation">
+              <strong>${t('aiExplanationLabel')}:</strong> ${escapeHtml(q.explanation)}
+            </div>
+          ` : ''}
+        </div>
+      ` : '';
+
+      const editPanelStartVisible = !isOcrMode || q.needsReview || q._isEditing;
 
       card.innerHTML = `
         <div class="ocr-question-card-header">
-          <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             <strong style="color: var(--cyan-primary); font-size: 0.95rem;">${t('questionCardNumber')} ${idx + 1}</strong>
             <span class="badge-slot">${statusBadgeHtml}</span>
           </div>
-          <button type="button" class="btn btn-danger btn-sm remove-q-btn" style="padding: 4px 10px; font-size: 0.78rem;">
-            ${t('removeQuestion')}
-          </button>
-        </div>
-
-        <div class="form-group" style="margin-bottom: 12px;">
-          <textarea class="form-control q-text-input" rows="2" placeholder="${t('questionTextLabel')}" required>${escapeHtml(qTextStr)}</textarea>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
-          <div class="opt-input-group">
-            <span class="opt-badge">A</span>
-            <input type="text" class="form-control q-opt-0" placeholder="Option A" value="${escapeHtml(opt0)}" required>
-          </div>
-          <div class="opt-input-group">
-            <span class="opt-badge">B</span>
-            <input type="text" class="form-control q-opt-1" placeholder="Option B" value="${escapeHtml(opt1)}" required>
-          </div>
-          <div class="opt-input-group">
-            <span class="opt-badge">C</span>
-            <input type="text" class="form-control q-opt-2" placeholder="Option C" value="${escapeHtml(opt2)}" required>
-          </div>
-          <div class="opt-input-group">
-            <span class="opt-badge">D</span>
-            <input type="text" class="form-control q-opt-3" placeholder="Option D" value="${escapeHtml(opt3)}" required>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            ${isOcrMode ? `
+              <button type="button" class="btn btn-secondary btn-sm toggle-edit-q-btn" style="padding: 4px 10px; font-size: 0.78rem;">
+                ${editPanelStartVisible ? t('doneEditingBtn') : t('editBtn')}
+              </button>
+            ` : ''}
+            <button type="button" class="btn btn-danger btn-sm remove-q-btn" style="padding: 4px 10px; font-size: 0.78rem;">
+              ${t('removeQuestion')}
+            </button>
           </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <label style="font-size: 0.82rem; font-weight: 700; color: var(--cyan-primary);">${t('correctOptionLabel')}:</label>
-          <select class="form-control correct-answer-select" style="width: auto; min-width: 220px; ${cIndex === null ? 'border-color: var(--card-red);' : ''}">
-            <option value="" ${cIndex === null ? 'selected' : ''}>-- ${t('selectCorrectOption')} --</option>
-            <option value="0" ${cIndex === 0 ? 'selected' : ''}>[A] Option A (0)</option>
-            <option value="1" ${cIndex === 1 ? 'selected' : ''}>[B] Option B (1)</option>
-            <option value="2" ${cIndex === 2 ? 'selected' : ''}>[C] Option C (2)</option>
-            <option value="3" ${cIndex === 3 ? 'selected' : ''}>[D] Option D (3)</option>
-          </select>
+        ${ocrPreviewHtml}
+
+        <div class="ocr-edit-panel" style="display: ${editPanelStartVisible ? 'block' : 'none'};">
+          <div class="form-group" style="margin-bottom: 12px;">
+            <textarea class="form-control q-text-input" rows="2" placeholder="${t('questionTextLabel')}" required>${escapeHtml(qTextStr)}</textarea>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+            <div class="opt-input-group">
+              <span class="opt-badge">A</span>
+              <input type="text" class="form-control q-opt-0" placeholder="Option A" value="${escapeHtml(opt0)}" required>
+            </div>
+            <div class="opt-input-group">
+              <span class="opt-badge">B</span>
+              <input type="text" class="form-control q-opt-1" placeholder="Option B" value="${escapeHtml(opt1)}" required>
+            </div>
+            <div class="opt-input-group">
+              <span class="opt-badge">C</span>
+              <input type="text" class="form-control q-opt-2" placeholder="Option C" value="${escapeHtml(opt2)}" required>
+            </div>
+            <div class="opt-input-group">
+              <span class="opt-badge">D</span>
+              <input type="text" class="form-control q-opt-3" placeholder="Option D" value="${escapeHtml(opt3)}" required>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <label style="font-size: 0.82rem; font-weight: 700; color: var(--cyan-primary);">${t('correctOptionLabel')}:</label>
+            <select class="form-control correct-answer-select" style="width: auto; min-width: 240px; ${cIndex === null ? 'border-color: var(--card-red);' : ''}">
+              <option value="" ${cIndex === null ? 'selected' : ''}>-- ${t('selectCorrectOption')} --</option>
+              <option value="0" ${cIndex === 0 ? 'selected' : ''}>A) ${escapeHtml(opt0 || 'Option A')}</option>
+              <option value="1" ${cIndex === 1 ? 'selected' : ''}>B) ${escapeHtml(opt1 || 'Option B')}</option>
+              <option value="2" ${cIndex === 2 ? 'selected' : ''}>C) ${escapeHtml(opt2 || 'Option C')}</option>
+              <option value="3" ${cIndex === 3 ? 'selected' : ''}>D) ${escapeHtml(opt3 || 'Option D')}</option>
+            </select>
+          </div>
         </div>
       `;
 
@@ -678,6 +779,52 @@ document.addEventListener('DOMContentLoaded', () => {
       ];
       const correctSelect = card.querySelector('.correct-answer-select');
       const badgeSlot = card.querySelector('.badge-slot');
+      const editPanel = card.querySelector('.ocr-edit-panel');
+      const toggleEditBtn = card.querySelector('.toggle-edit-q-btn');
+
+      if (toggleEditBtn && editPanel) {
+        toggleEditBtn.addEventListener('click', () => {
+          const willOpen = editPanel.style.display === 'none';
+          editPanel.style.display = willOpen ? 'block' : 'none';
+          q._isEditing = willOpen;
+          toggleEditBtn.textContent = willOpen ? t('doneEditingBtn') : t('editBtn');
+        });
+      }
+
+      function syncOcrPreviewDisplay(textVal, optsVals, selectedIdx) {
+        if (!isOcrMode) return;
+        const previewQ = card.querySelector('.ocr-preview-question');
+        const previewPills = card.querySelectorAll('.ocr-option-pill');
+        const aiDisplay = card.querySelector('.ai-answer-display');
+
+        if (previewQ) previewQ.textContent = textVal;
+        previewPills.forEach((pill, i) => {
+          const val = optsVals[i] || '';
+          const span = pill.querySelector('span:not(.ocr-fallback-tag)');
+          if (span) span.textContent = val;
+          let fallbackTag = pill.querySelector('.ocr-fallback-tag');
+          if (val === 'قانون') {
+            if (!fallbackTag) {
+              fallbackTag = document.createElement('span');
+              fallbackTag.className = 'ocr-fallback-tag';
+              fallbackTag.textContent = 'Fallback';
+              pill.appendChild(fallbackTag);
+            }
+          } else if (fallbackTag) {
+            fallbackTag.remove();
+          }
+          pill.classList.toggle('is-correct', selectedIdx === i);
+        });
+        if (aiDisplay) {
+          if (selectedIdx !== null && selectedIdx >= 0 && selectedIdx <= 3 && optsVals[selectedIdx]) {
+            aiDisplay.style.color = 'var(--card-green)';
+            aiDisplay.textContent = `${optionLetters[selectedIdx]}) ${optsVals[selectedIdx]}`;
+          } else {
+            aiDisplay.style.color = '#ff9e9e';
+            aiDisplay.textContent = t('unableToDetermineAnswer');
+          }
+        }
+      }
 
       function revalidateCard() {
         const textVal = qTextInput.value.trim();
@@ -692,11 +839,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const hasCorrect = cVal !== '';
 
         const isValid = hasText && allOpts && hasCorrect;
+        const resolvedIdx = hasCorrect ? Number(cVal) : null;
 
         q.text = textVal;
         q.options = [o0, o1, o2, o3];
-        q.correctIndex = hasCorrect ? Number(cVal) : null;
+        q.correct = resolvedIdx;
+        q.correctIndex = resolvedIdx;
         q.needsReview = !isValid;
+
+        // Update select option labels dynamically
+        [o0, o1, o2, o3].forEach((val, i) => {
+          if (correctSelect.options[i + 1]) {
+            correctSelect.options[i + 1].textContent = `${optionLetters[i]}) ${val || `Option ${optionLetters[i]}`}`;
+          }
+        });
+
+        syncOcrPreviewDisplay(textVal, [o0, o1, o2, o3], resolvedIdx);
 
         if (isValid) {
           card.classList.remove('flagged');
@@ -726,7 +884,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const cIdx = questions.indexOf(q);
         if (cIdx !== -1) {
           questions.splice(cIdx, 1);
-          renderEditableQuestionCards(container, questions, onStatsChange);
+          renderEditableQuestionCards(container, questions, onStatsChange, mode);
           if (typeof onStatsChange === 'function') {
             onStatsChange();
           }
@@ -885,8 +1043,8 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message);
+      const data = await parseJsonResponse(res);
+      if (!res.ok || !data.success) throw new Error(data.error || data.message);
 
       const rep = data.report || {};
       repTotal.textContent = rep.totalReceived || 0;
@@ -921,6 +1079,8 @@ document.addEventListener('DOMContentLoaded', () => {
     ocrReportBox.style.display = 'none';
     rawOcrContainer.style.display = 'none';
     rawOcrTextArea.value = '';
+    if (generatedJsonContainer) generatedJsonContainer.style.display = 'none';
+    if (generatedJsonTextArea) generatedJsonTextArea.value = '';
 
     imgImportDeptSelect.value = '';
     imgImportSubjectSelect.innerHTML = `<option value="">-- اختر المادة --</option>`;
@@ -1014,13 +1174,22 @@ document.addEventListener('DOMContentLoaded', () => {
         body: formData,
       });
 
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Failed to extract questions from image');
+        const errDetail = data.error && data.error !== data.message
+          ? `${data.message}: ${data.error}`
+          : (data.message || `Failed to extract questions from image (HTTP ${res.status})`);
+        throw new Error(errDetail);
       }
 
       ocrExtractedQuestions = data.questions || [];
       rawOcrTextArea.value = data.rawOcrText || '';
+      syncGeneratedJsonPreview();
+
+      if (ocrPipelineInfoBox) {
+        ocrPipelineInfoBox.style.display = 'none';
+        ocrPipelineInfoBox.innerHTML = '';
+      }
 
       if (ocrExtractedQuestions.length === 0) {
         alert('No distinct questions could be extracted from this image. You can inspect the Raw OCR text below.');
@@ -1028,9 +1197,48 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+      // Client-side defense-in-depth normalization for missing options ("قانون")
+      ocrExtractedQuestions = ocrExtractedQuestions.map((q) => {
+        const opts = Array.isArray(q.options) ? q.options.slice(0, 4) : ['', '', '', ''];
+        while (opts.length < 4) opts.push('');
+        const normalizedOpts = opts.map((opt) => (opt && String(opt).trim() ? String(opt).trim() : 'قانون'));
+        const cVal = q.correctIndex !== undefined && q.correctIndex !== null ? q.correctIndex : q.correct;
+        const safeCorrect = (cVal !== null && cVal !== undefined && normalizedOpts[cVal] !== 'قانون') ? Number(cVal) : null;
+        return {
+          ...q,
+          options: normalizedOpts,
+          correct: safeCorrect,
+          correctIndex: safeCorrect,
+          needsReview: !q.text || !String(q.text).trim() || safeCorrect === null,
+        };
+      });
+
+      if (ocrPipelineInfoBox && data.pipeline) {
+        const pInfo = data.pipeline.processedImage || {};
+        const dims = pInfo.originalWidth && pInfo.processedWidth
+          ? `${pInfo.originalWidth}x${pInfo.originalHeight} → ${pInfo.processedWidth}x${pInfo.processedHeight}`
+          : 'Preprocessed';
+        const srcCounts = data.pipeline.answerSources || {};
+        const sheetBadge = data.pipeline.answerSheetDetected
+          ? `<span>Answer Sheet (${Object.keys(data.pipeline.answerSheetMap || {}).length} keys)</span> →`
+          : '';
+        ocrPipelineInfoBox.innerHTML = `
+          <strong style="color: var(--cyan-primary);">Pipeline:</strong>
+          <span>Original Image</span> →
+          <span>Processed (${escapeHtml(dims)})</span> →
+          <span>Raw OCR (${data.pipeline.rawOcrTextLength || 0} chars)</span> →
+          ${sheetBadge}
+          <span>Marked: ${srcCounts.visualMarkedCount || 0}</span> |
+          <span>Sheet: ${srcCounts.answerSheetCount || 0}</span> |
+          <span>AI Solved: ${srcCounts.aiSolvedCount || 0}</span> →
+          <span>Preview</span>
+        `;
+        ocrPipelineInfoBox.style.display = 'flex';
+      }
+
       ocrPreviewSection.style.display = 'block';
       updateOcrStats();
-      renderEditableQuestionCards(ocrQuestionsList, ocrExtractedQuestions, updateOcrStats);
+      renderEditableQuestionCards(ocrQuestionsList, ocrExtractedQuestions, updateOcrStats, 'ocr');
     } catch (err) {
       alert('OCR Extraction Error: ' + err.message);
     } finally {
@@ -1038,6 +1246,19 @@ document.addEventListener('DOMContentLoaded', () => {
       executeOcrBtn.disabled = false;
     }
   });
+
+  function syncGeneratedJsonPreview() {
+    if (!generatedJsonTextArea) return;
+    const standardPayload = {
+      version: 1,
+      questions: ocrExtractedQuestions.map((q) => ({
+        text: q.text,
+        options: q.options,
+        correct: q.correctIndex !== undefined ? q.correctIndex : (q.correct !== undefined ? q.correct : null),
+      })),
+    };
+    generatedJsonTextArea.value = JSON.stringify(standardPayload, null, 2);
+  }
 
   function updateOcrStats() {
     const total = ocrExtractedQuestions.length;
@@ -1053,12 +1274,32 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       ocrReviewAlert.style.display = 'none';
     }
+    syncGeneratedJsonPreview();
   }
 
   // Toggle Raw OCR button
   toggleRawOcrBtn.addEventListener('click', () => {
     rawOcrContainer.style.display = rawOcrContainer.style.display === 'none' ? 'block' : 'none';
   });
+
+  // Toggle Standard Generated JSON button
+  if (toggleGeneratedJsonBtn && generatedJsonContainer) {
+    toggleGeneratedJsonBtn.addEventListener('click', () => {
+      syncGeneratedJsonPreview();
+      generatedJsonContainer.style.display = generatedJsonContainer.style.display === 'none' ? 'block' : 'none';
+    });
+  }
+
+  // Cancel OCR Preview without importing to MongoDB
+  if (cancelOcrPreviewBtn) {
+    cancelOcrPreviewBtn.addEventListener('click', () => {
+      ocrExtractedQuestions = [];
+      ocrPreviewSection.style.display = 'none';
+      rawOcrContainer.style.display = 'none';
+      if (generatedJsonContainer) generatedJsonContainer.style.display = 'none';
+      ocrQuestionsList.innerHTML = '';
+    });
+  }
 
   // Confirm Import OCR Questions into DB
   confirmImportOcrBtn.addEventListener('click', async () => {
@@ -1090,7 +1331,7 @@ document.addEventListener('DOMContentLoaded', () => {
           questions: ocrExtractedQuestions.map((q) => ({
             text: q.text,
             options: q.options,
-            correctIndex: q.correctIndex,
+            correct: q.correctIndex !== undefined ? q.correctIndex : q.correct,
           })),
         },
       };
@@ -1101,8 +1342,10 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message);
+      const data = await parseJsonResponse(res);
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || data.message || `Import failed (HTTP ${res.status})`);
+      }
 
       const rep = data.report || {};
       ocrRepTotal.textContent = rep.totalReceived || 0;
@@ -1269,8 +1512,8 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message);
+      const data = await parseJsonResponse(res);
+      if (!res.ok || !data.success) throw new Error(data.error || data.message);
 
       studentModal.classList.remove('active');
       showAlert(data.message, false);

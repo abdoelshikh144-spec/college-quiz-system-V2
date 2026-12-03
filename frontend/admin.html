@@ -682,6 +682,9 @@
             </div>
           </div>
 
+          <!-- Processing Pipeline Summary -->
+          <div id="ocrPipelineInfoBox" class="ocr-pipeline-bar" style="display: none;"></div>
+
           <!-- Review Warning Alert -->
           <div id="ocrReviewAlert" class="alert alert-danger" style="display: none; font-size: 0.85rem; padding: 0.75rem 1rem; margin-bottom: 1rem;" data-i18n="ocrReviewAlertText">
             تنبيه: بعض الأسئلة تفتقر إلى إجابة محددة بوضوح في الورقة أو ناقصة خيارات. يرجى استكمال الإجابة الصحيحة المعتمدة لكل سؤال معلم باللون الأحمر قبل الاستيراد.
@@ -692,20 +695,31 @@
             <!-- Populated dynamically by admin.js -->
           </div>
 
-          <!-- Raw OCR text toggle -->
+          <!-- Raw OCR & Standard JSON toggles -->
           <div style="margin: 12px 0;">
-            <button type="button" id="toggleRawOcrBtn" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 12px;">
-              عرض النص الكامل المستخرج (Raw OCR)
-            </button>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" id="toggleRawOcrBtn" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 12px;" data-i18n="toggleRawOcrBtn">
+                عرض النص الكامل المستخرج (Raw OCR)
+              </button>
+              <button type="button" id="toggleGeneratedJsonBtn" class="btn btn-secondary" style="font-size: 0.8rem; padding: 6px 12px;" data-i18n="toggleGeneratedJsonBtn">
+                عرض كود JSON القياسي
+              </button>
+            </div>
             <div id="rawOcrContainer" style="display: none; margin-top: 8px;">
               <textarea id="rawOcrTextArea" class="form-control" rows="6" readonly style="font-family: monospace; font-size: 0.82rem;"></textarea>
             </div>
+            <div id="generatedJsonContainer" style="display: none; margin-top: 8px;">
+              <textarea id="generatedJsonTextArea" class="form-control" rows="8" readonly dir="ltr" style="font-family: monospace; font-size: 0.82rem;"></textarea>
+            </div>
           </div>
 
-          <!-- Final Bulk Import Action -->
-          <div style="margin-top: 1.25rem;">
-            <button type="button" id="confirmImportOcrBtn" class="btn btn-primary btn-block" style="padding: 12px; font-weight: 700;" data-i18n="confirmImportOcrBtn">
-              اعتماد وحفظ جميع الأسئلة في بنك الأسئلة (MongoDB)
+          <!-- Final Bulk Import Action & Cancel -->
+          <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="button" id="confirmImportOcrBtn" class="btn btn-primary" style="flex: 2; min-width: 220px; padding: 12px; font-weight: 700;" data-i18n="confirmImportOcrBtn">
+              Confirm & Import
+            </button>
+            <button type="button" id="cancelOcrPreviewBtn" class="btn btn-secondary" style="flex: 1; min-width: 120px; padding: 12px; font-weight: 600;" data-i18n="cancelPreviewBtn">
+              إلغاء المعاينة
             </button>
           </div>
         </div>

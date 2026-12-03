@@ -5,7 +5,12 @@
       "src": "api/index.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["frontend/**"]
+        "includeFiles": [
+          "frontend/**",
+          "backend/*.traineddata",
+          "node_modules/tesseract.js/**",
+          "node_modules/tesseract.js-core/**"
+        ]
       }
     }
   ],

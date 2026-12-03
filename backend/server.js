@@ -59,12 +59,14 @@ app.use((req, res, next) => {
   next();
 });
 
-// Global Error Handler
+// Global Error Handler (always returns JSON for API errors)
 app.use((err, req, res, next) => {
-  console.error('Unhandled Server Error:', err);
-  res.status(err.status || 500).json({
+  console.error('Unhandled Server Error:', err.message || err);
+  const status = err.status || err.statusCode || (err.type === 'entity.parse.failed' ? 400 : 500);
+  res.status(status).json({
     success: false,
     message: err.message || 'Internal Server Error',
+    error: err.code || err.message || 'Internal Server Error',
   });
 });
 
